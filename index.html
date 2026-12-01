@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mine & Vibe Life</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #0c0e14;
+      --surface: #151923;
+      --surface-2: #1e2433;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --gold: #fbbf24;
+      --green: #10b981;
+      --cyan: #06b6d4;
+      --border: #2a3142;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 78px;
+    }
+
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(12, 14, 20, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .profile-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .user-rank {
+      font-size: 0.78rem;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+
+    .passive-pill {
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #6ee7b7;
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .balance-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .balance-val {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: -0.5px;
+    }
+
+    .energy-text {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .energy-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--cyan));
+      width: 100%;
+      transition: width 0.2s ease;
+    }
+
+    .container {
+      padding: 16px;
+      max-width: 520px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* Шахта */
+    .mine-stage {
+      background: radial-gradient(circle at center, #1d2333 0%, var(--surface) 75%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px 16px;
+      text-align: center;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .location-badge {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.14);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: var(--gold);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .rock-btn {
+      width: 170px;
+      height: 170px;
+      border-radius: 50%;
+      margin: 0 auto 14px;
+      background: radial-gradient(circle at 35% 30%, #374151, #111827);
+      border: 4px solid #4b5563;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), inset 0 0 24px rgba(251, 191, 36, 0.15);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.2s;
+      position: relative;
+    }
+
+    .rock-btn:active {
+      transform: scale(0.93);
+      border-color: var(--gold);
+    }
+
+    .rock-emoji {
+      font-size: 3.6rem;
+      line-height: 1;
+      margin-bottom: 6px;
+    }
+
+    .rock-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .tap-stats {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .float-num {
+      position: absolute;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--gold);
+      pointer-events: none;
+      animation: floatUp 0.75s ease-out forwards;
+      z-index: 30;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+    }
+
+    .float-num.crit {
+      color: #f87171;
+      font-size: 1.35rem;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-55px) scale(1.15); }
+    }
+
+    .section-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin: 16px 0 10px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-info {
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lvl-tag {
+      background: var(--surface-2);
+      color: var(--cyan);
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .card-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .buy-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-width: 96px;
+      text-align: center;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .buy-btn:active {
+      transform: scale(0.96);
+    }
+
+    .buy-btn:disabled {
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+
+    .buy-btn.owned {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    /* Нижняя навигация */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(21, 25, 35, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px;
+      z-index: 25;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .nav-btn.active {
+      color: var(--accent);
+    }
+
+    .nav-icon {
+      font-size: 1.25rem;
+    }
+
+    /* Модалка офлайн-дохода */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      max-width: 360px;
+      width: 100%;
+      text-align: center;
+    }
+
+    .modal h3 {
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+
+    .modal p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-reward {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--green);
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="profile-row">
+      <div class="user-info">
+        <div class="avatar" id="userAvatar">M</div>
+        <div>
+          <div style="font-weight: 700; font-size: 0.9rem;" id="userName">Шахтёр</div>
+          <div class="user-rank" id="lifeStatusTitle">Комната в хрущёвке</div>
+        </div>
+      </div>
+      <div class="passive-pill" id="passiveRatePill">+0 / сек</div>
+    </div>
+
+    <div class="balance-box">
+      <div class="balance-val" id="balanceDisplay">0 ₽</div>
+      <div class="energy-text" id="energyDisplay">⚡ 100 / 100</div>
+    </div>
+    <div class="energy-bar-bg">
+      <div class="energy-bar-fill" id="energyBarFill"></div>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- ВКЛАДКА 1: ШАХТА -->
+    <div class="tab-content active" id="tab-mine">
+      <div class="mine-stage" id="mineStage">
+        <div class="location-badge" id="mineLocationBadge">⛏️ Угольный карьер</div>
+        <div class="rock-btn" id="rockBtn">
+          <div class="rock-emoji" id="rockEmoji">🪨</div>
+          <div class="rock-label">Тапай, чтобы копать</div>
+        </div>
+        <div class="tap-stats">
+          <span id="tapPowerStat">Клик: +1 ₽</span>
+          <span id="critChanceStat">Крит: 5% (×2)</span>
+        </div>
+      </div>
+
+      <div class="section-title">Улучшения шахты</div>
+      <div id="mineUpgradesList"></div>
+    </div>
+
+    <!-- ВКЛАДКА 2: ВАЙБКОДИНГ (ОФЛАЙН-ДОХОД) -->
+    <div class="tab-content" id="tab-vibe">
+      <div class="card" style="background: linear-gradient(135deg, #1b2136, #151923); border-color: #313b5c;">
+        <div class="card-info">
+          <div class="card-title">💻 Вайбкодинг и пассивный доход</div>
+          <div class="card-desc">
+            Прокачивай нейросети, SaaS-ботов и пет-проекты. Они приносят деньги каждую секунду и работают офлайн до 8 часов, пока ты вне игры.
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">
+        <span>Проекты и автоматизация</span>
+        <span style="font-size: 0.8rem; color: var(--green);" id="vibeTotalHour">+0 ₽/час</span>
+      </div>
+      <div id="vibeUpgradesList"></div>
+    </div>
+
+    <!-- ВКЛАДКА 3: ЖИЗНЬ И НЕДВИЖИМОСТЬ -->
+    <div class="tab-content" id="tab-life">
+      <div class="section-title">Жильё и недвижимость (множитель дохода)</div>
+      <div id="housingList"></div>
+
+      <div class="section-title">Образ жизни и статус</div>
+      <div id="lifestyleList"></div>
+    </div>
+  </div>
+
+  <!-- Модальное окно офлайн-заработка -->
+  <div class="modal-backdrop" id="offlineModal">
+    <div class="modal">
+      <h3>💻 Вайбкодинг принёс прибыль!</h3>
+      <p id="offlineTimeText">Пока тебя не было, твои проекты работали на автопилоте.</p>
+      <div class="modal-reward" id="offlineRewardText">+0 ₽</div>
+      <button class="buy-btn" style="width: 100%; padding: 12px;" id="claimOfflineBtn">Забрать в кошелёк</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="mine">
+      <span class="nav-icon">⛏️</span>
+      <span>Шахта</span>
+    </button>
+    <button class="nav-btn" data-tab="vibe">
+      <span class="nav-icon">💻</span>
+      <span>Вайбкодинг</span>
+    </button>
+    <button class="nav-btn" data-tab="life">
+      <span class="nav-icon">🏠</span>
+      <span>Жизнь</span>
+    </button>
+  </nav>
+
+  <script>
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor("#0c0e14");
+      if (tg.setBackgroundColor) tg.setBackgroundColor("#0c0e14");
+    }
+
+    const MINE_LOCATIONS = [
+      { minPickaxe: 1, name: "⛏️ Угольный карьер", emoji: "🪨" },
+      { minPickaxe: 5, name: "⛓️ Железная жила", emoji: "⚙️" },
+      { minPickaxe: 12, name: "✨ Золотой прииск", emoji: "🪙" },
+      { minPickaxe: 22, name: "💎 Алмазный горизонт", emoji: "💎" },
+      { minPickaxe: 35, name: "🔮 Крипто-ядро Земли", emoji: "🔮" }
+    ];
+
+    const MINE_UPGRADES = [
+      { id: "pickaxe", name: "Улучшить кирку", baseCost: 25, costMult: 1.45, powerAdd: 2, desc: "+2 ₽ к силе каждого удара" },
+      { id: "crit", name: "Точный удар", baseCost: 120, costMult: 1.65, critAdd: 0.03, maxLvl: 15, desc: "+3% к шансу крит-удара (×2)" },
+      { id: "battery", name: "Энергетик и рюкзак", baseCost: 80, costMult: 1.5, energyAdd: 35, desc: "+35 к запасу энергии" },
+      { id: "regen", name: "Авто-восстановление", baseCost: 150, costMult: 1.6, regenAdd: 1, desc: "+1 ед/сек к регенерации энергии" }
+    ];
+
+    const VIBE_UPGRADES = [
+      { id: "tg_bot", name: "Простой TG-бот на Python", baseCost: 60, costMult: 1.4, income: 1.5, desc: "+1.5 ₽/сек пассивного дохода" },
+      { id: "landing", name: "Вайбкодинг лендингов за вечер", baseCost: 320, costMult: 1.45, income: 8, desc: "+8 ₽/сек на потоке заказов" },
+      { id: "ai_wrapper", name: "AI-обёртка с подпиской", baseCost: 1600, costMult: 1.5, income: 42, desc: "+42 ₽/сек рекуррентной выручки" },
+      { id: "saas_farm", name: "Ферма микро-SaaS на автопилоте", baseCost: 8500, costMult: 1.55, income: 210, desc: "+210 ₽/сек круглосуточно" },
+      { id: "ai_startup", name: "Свой ИИ-стартап", baseCost: 45000, costMult: 1.6, income: 1150, desc: "+1 150 ₽/сек даже когда спишь" }
+    ];
+
+    const HOUSING_TIERS = [
+      { id: "h0", name: "Комната в хрущёвке", cost: 0, mult: 1.0, desc: "Базовый старт. Множитель дохода ×1.0" },
+      { id: "h1", name: "Своя студия с ремонтом", cost: 1200, mult: 1.25, desc: "Уютное рабочее место. Весь доход ×1.25" },
+      { id: "h2", name: "Евродвушка в центре", cost: 7500, mult: 1.6, desc: "Панорамные окна и тишина. Весь доход ×1.6" },
+      { id: "h3", name: "Пентхаус с террасой", cost: 40000, mult: 2.2, desc: "Вид на весь город. Весь доход ×2.2" },
+      { id: "h4", name: "Загородный умный особняк", cost: 220000, mult: 3.2, desc: "Максимальный комфорт. Весь доход ×3.2" }
+    ];
+
+    const LIFESTYLE_ITEMS = [
+      { id: "pc", name: "Мощный ПК и 2 монитора", cost: 450, passiveBonus: 5, tapBonus: 3, desc: "+5 ₽/сек к вайбкодингу и +3 ₽ к клику" },
+      { id: "chair", name: "Эргономичное кресло", cost: 1800, passiveBonus: 18, tapBonus: 8, desc: "Спина не болит: +18 ₽/сек и +8 ₽ к клику" },
+      { id: "car", name: "Первая тачка", cost: 9500, passiveBonus: 75, tapBonus: 25, desc: "Свобода передвижения: +75 ₽/сек и +25 ₽ к клику" },
+      { id: "health", name: "Спортзал и чекап здоровья", cost: 28000, passiveBonus: 240, tapBonus: 70, desc: "Максимум энергии: +240 ₽/сек и +70 ₽ к клику" },
+      { id: "invest", name: "Портфель акций и недвижки", cost: 120000, passiveBonus: 1200, tapBonus: 300, desc: "Рантье-режим: +1 200 ₽/сек и +300 ₽ к клику" }
+    ];
+
+    const SAVE_KEY = "mine_vibe_life_save_v1";
+
+    let state = {
+      balance: 0,
+      energy: 100,
+      mineLvls: { pickaxe: 1, crit: 0, battery: 0, regen: 0 },
+      vibeLvls: { tg_bot: 0, landing: 0, ai_wrapper: 0, saas_farm: 0, ai_startup: 0 },
+      housingIndex: 0,
+      ownedLifestyle: [],
+      lastSaveTime: Date.now()
+    };
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            mineLvls: { ...state.mineLvls, ...(parsed.mineLvls || {}) },
+            vibeLvls: { ...state.vibeLvls, ...(parsed.vibeLvls || {}) },
+            ownedLifestyle: Array.isArray(parsed.ownedLifestyle) ? parsed.ownedLifestyle : []
+          };
+        }
+      } catch (e) {}
+    }
+
+    function saveGame() {
+      try {
+        state.lastSaveTime = Date.now();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function formatNum(num) {
+      if (num >= 1e9) return (num / 1e9).toFixed(2) + " млрд";
+      if (num >= 1e6) return (num / 1e6).toFixed(2) + " млн";
+      if (num >= 1e4) return Math.floor(num).toLocaleString("ru-RU");
+      return (Math.round(num * 10) / 10).toLocaleString("ru-RU");
+    }
+
+    function getGlobalMultiplier() {
+      return HOUSING_TIERS[state.housingIndex]?.mult || 1.0;
+    }
+
+    function getMaxEnergy() {
+      return 100 + state.mineLvls.battery * 35;
+    }
+
+    function getEnergyRegen() {
+      return 2 + state.mineLvls.regen * 1;
+    }
+
+    function getCritChance() {
+      return Math.min(0.5, 0.05 + state.mineLvls.crit * 0.03);
+    }
+
+    function getTapPower() {
+      let base = 1 + (state.mineLvls.pickaxe - 1) * 2;
+      LIFESTYLE_ITEMS.forEach(item => {
+        if (state.ownedLifestyle.includes(item.id)) base += item.tapBonus;
+      });
+      return base * getGlobalMultiplier();
+    }
+
+    function getPassiveIncomePerSec() {
+      let base = 0;
+      VIBE_UPGRADES.forEach(u => {
+        base += (state.vibeLvls[u.id] || 0) * u.income;
+      });
+      LIFESTYLE_ITEMS.forEach(item => {
+        if (state.ownedLifestyle.includes(item.id)) base += item.passiveBonus;
+      });
+      return base * getGlobalMultiplier();
+    }
+
+    function getUpgradeCost(baseCost, mult, lvl) {
+      return Math.floor(baseCost * Math.pow(mult, lvl));
+    }
+
+    function haptic(style = "light") {
+      try {
+        if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred(style);
+      } catch (e) {}
+    }
+
+    function initUserProfile() {
+      const user = tg?.initDataUnsafe?.user;
+      if (user) {
+        const name = user.first_name || user.username || "Шахтёр";
+        document.getElementById("userName").textContent = name;
+        document.getElementById("userAvatar").textContent = name[0].toUpperCase();
+      }
+    }
+
+    function checkOfflineEarnings() {
+      const now = Date.now();
+      const diffSec = Math.floor((now - (state.lastSaveTime || now)) / 1000);
+      const passive = getPassiveIncomePerSec();
+      if (diffSec > 10 && passive > 0) {
+        const cappedSec = Math.min(diffSec, 8 * 3600);
+        const earned = cappedSec * passive;
+        const mins = Math.floor(cappedSec / 60);
+        const timeStr = mins >= 60 ? `${Math.floor(mins / 60)} ч ${mins % 60} мин` : `${Math.max(1, mins)} мин`;
+        document.getElementById("offlineTimeText").textContent = `Тебя не было ${timeStr}. Нейросети и скрипты намайнили:`;
+        document.getElementById("offlineRewardText").textContent = `+${formatNum(earned)} ₽`;
+        document.getElementById("offlineModal").classList.add("show");
+        document.getElementById("claimOfflineBtn").onclick = () => {
+          state.balance += earned;
+          document.getElementById("offlineModal").classList.remove("show");
+          haptic("medium");
+          saveGame();
+          updateHeader();
+          renderAllLists();
+        };
+      }
+      state.energy = Math.min(getMaxEnergy(), state.energy + diffSec * getEnergyRegen());
+    }
+
+    function updateHeader() {
+      const maxE = getMaxEnergy();
+      const passive = getPassiveIncomePerSec();
+      const tap = getTapPower();
+
+      document.getElementById("balanceDisplay").textContent = `${formatNum(state.balance)} ₽`;
+      document.getElementById("energyDisplay").textContent = `⚡ ${Math.floor(state.energy)} / ${maxE}`;
+      document.getElementById("energyBarFill").style.width = `${Math.min(100, (state.energy / maxE) * 100)}%`;
+      document.getElementById("passiveRatePill").textContent = `+${formatNum(passive)} ₽/с`;
+      document.getElementById("vibeTotalHour").textContent = `+${formatNum(passive * 3600)} ₽/час`;
+      document.getElementById("lifeStatusTitle").textContent = HOUSING_TIERS[state.housingIndex].name;
+
+      document.getElementById("tapPowerStat").textContent = `Клик: +${formatNum(tap)} ₽`;
+      document.getElementById("critChanceStat").textContent = `Крит: ${Math.round(getCritChance() * 100)}% (×2)`;
+
+      let currentLoc = MINE_LOCATIONS[0];
+      for (const loc of MINE_LOCATIONS) {
+        if (state.mineLvls.pickaxe >= loc.minPickaxe) currentLoc = loc;
+      }
+      document.getElementById("mineLocationBadge").textContent = currentLoc.name;
+      document.getElementById("rockEmoji").textContent = currentLoc.emoji;
+    }
+
+    function spawnFloatingText(x, y, text, isCrit) {
+      const stage = document.getElementById("mineStage");
+      const rect = stage.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = "float-num" + (isCrit ? " crit" : "");
+      el.textContent = text;
+      el.style.left = `${Math.max(16, Math.min(rect.width - 90, x - rect.left - 25))}px`;
+      el.style.top = `${Math.max(16, y - rect.top - 20)}px`;
+      stage.appendChild(el);
+      setTimeout(() => el.remove(), 750);
+    }
+
+    document.getElementById("rockBtn").addEventListener("pointerdown", e => {
+      if (state.energy < 1) {
+        spawnFloatingText(e.clientX, e.clientY, "Нет энергии ⚡", false);
+        return;
+      }
+      state.energy = Math.max(0, state.energy - 1);
+      const isCrit = Math.random() < getCritChance();
+      const gain = getTapPower() * (isCrit ? 2 : 1);
+      state.balance += gain;
+
+      haptic(isCrit ? "medium" : "light");
+      spawnFloatingText(e.clientX, e.clientY, `${isCrit ? "КРИТ! " : ""}+${formatNum(gain)} ₽`, isCrit);
+      updateHeader();
+      updateButtonsAffordability();
+    });
+
+    function renderMineUpgrades() {
+      const container = document.getElementById("mineUpgradesList");
+      container.innerHTML = "";
+      MINE_UPGRADES.forEach(u => {
+        const lvl = state.mineLvls[u.id] || 0;
+        const isMax = u.maxLvl && lvl >= u.maxLvl;
+        const cost = getUpgradeCost(u.baseCost, u.costMult, lvl);
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-info">
+            <div class="card-title">${u.name} <span class="lvl-tag">Ур. ${lvl}${u.maxLvl ? "/" + u.maxLvl : ""}</span></div>
+            <div class="card-desc">${u.desc}</div>
+          </div>
+          <button class="buy-btn" data-type="mine" data-id="${u.id}" data-cost="${cost}" ${isMax || state.balance < cost ? "disabled" : ""}>
+            ${isMax ? "МАКС" : formatNum(cost) + " ₽"}
+          </button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderVibeUpgrades() {
+      const container = document.getElementById("vibeUpgradesList");
+      container.innerHTML = "";
+      VIBE_UPGRADES.forEach(u => {
+        const lvl = state.vibeLvls[u.id] || 0;
+        const cost = getUpgradeCost(u.baseCost, u.costMult, lvl);
+        const currentTotal = lvl * u.income * getGlobalMultiplier();
+
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-info">
+            <div class="card-title">${u.name} <span class="lvl-tag">Ур. ${lvl}</span></div>
+            <div class="card-desc">${u.desc}${lvl > 0 ? ` (сейчас: +${formatNum(currentTotal)} ₽/с)` : ""}</div>
+          </div>
+          <button class="buy-btn" data-type="vibe" data-id="${u.id}" data-cost="${cost}" ${state.balance < cost ? "disabled" : ""}>
+            ${formatNum(cost)} ₽
+          </button>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderLifeLists() {
+      const housingEl = document.getElementById("housingList");
+      housingEl.innerHTML = "";
+      HOUSING_TIERS.forEach((h, idx) => {
+        const owned = idx <= state.housingIndex;
+        const isNext = idx === state.housingIndex + 1;
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-info">
+            <div class="card-title">${h.name} <span class="lvl-tag">×${h.mult}</span></div>
+            <div class="card-desc">${h.desc}</div>
+          </div>
+          <button class="buy-btn ${owned ? "owned" : ""}" data-type="house" data-idx="${idx}" data-cost="${h.cost}"
+            ${owned || !isNext || state.balance < h.cost ? "disabled" : ""}>
+            ${owned ? (idx === state.housingIndex ? "Живёшь тут" : "Куплено") : (isNext ? formatNum(h.cost) + " ₽" : "Закрыто")}
+          </button>
+        `;
+        housingEl.appendChild(card);
+      });
+
+      const lifeEl = document.getElementById("lifestyleList");
+      lifeEl.innerHTML = "";
+      LIFESTYLE_ITEMS.forEach(item => {
+        const owned = state.ownedLifestyle.includes(item.id);
+        const card = document.createElement("div");
+        card.className = "card";
+        card.innerHTML = `
+          <div class="card-info">
+            <div class="card-title">${item.name}</div>
+            <div class="card-desc">${item.desc}</div>
+          </div>
+          <button class="buy-btn ${owned ? "owned" : ""}" data-type="life" data-id="${item.id}" data-cost="${item.cost}"
+            ${owned || state.balance < item.cost ? "disabled" : ""}>
+            ${owned ? "Куплено" : formatNum(item.cost) + " ₽"}
+          </button>
+        `;
+        lifeEl.appendChild(card);
+      });
+    }
+
+    function renderAllLists() {
+      renderMineUpgrades();
+      renderVibeUpgrades();
+      renderLifeLists();
+    }
+
+    function updateButtonsAffordability() {
+      document.querySelectorAll(".buy-btn").forEach(btn => {
+        if (btn.classList.contains("owned") || btn.textContent.trim() === "МАКС" || btn.textContent.trim() === "Закрыто") return;
+        const cost = Number(btn.dataset.cost || 0);
+        btn.disabled = state.balance < cost;
+      });
+    }
+
+    document.addEventListener("click", e => {
+      const btn = e.target.closest(".buy-btn");
+      if (!btn || btn.disabled) return;
+
+      const type = btn.dataset.type;
+      const cost = Number(btn.dataset.cost || 0);
+      if (state.balance < cost) return;
+
+      if (type === "mine") {
+        const id = btn.dataset.id;
+        state.balance -= cost;
+        state.mineLvls[id] = (state.mineLvls[id] || 0) + 1;
+        if (id === "battery") state.energy = Math.min(getMaxEnergy(), state.energy + 35);
+      } else if (type === "vibe") {
+        const id = btn.dataset.id;
+        state.balance -= cost;
+        state.vibeLvls[id] = (state.vibeLvls[id] || 0) + 1;
+      } else if (type === "house") {
+        const idx = Number(btn.dataset.idx);
+        if (idx !== state.housingIndex + 1) return;
+        state.balance -= cost;
+        state.housingIndex = idx;
+      } else if (type === "life") {
+        const id = btn.dataset.id;
+        if (state.ownedLifestyle.includes(id)) return;
+        state.balance -= cost;
+        state.ownedLifestyle.push(id);
+      }
+
+      haptic("medium");
+      saveGame();
+      updateHeader();
+      renderAllLists();
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.querySelectorAll(".tab-content").forEach(tc => tc.classList.remove("active"));
+        document.getElementById(`tab-${target}`).classList.add("active");
+        haptic("light");
+      });
+    });
+
+    setInterval(() => {
+      const passive = getPassiveIncomePerSec();
+      if (passive > 0) {
+        state.balance += passive / 5;
+      }
+      state.energy = Math.min(getMaxEnergy(), state.energy + getEnergyRegen() / 5);
+      updateHeader();
+      updateButtonsAffordability();
+    }, 200);
+
+    setInterval(saveGame, 5000);
+    window.addEventListener("beforeunload", saveGame);
+
+    loadGame();
+    initUserProfile();
+    checkOfflineEarnings();
+    updateHeader();
+    renderAllLists();
+  </script>
+</body>
+</html>
